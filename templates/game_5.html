@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Civilization Match - Conceptual Gaming</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --primary: #ec4899; --primary-dark: #db2777; --success: #10b981; --error: #ef4444; --dark: #1e293b; --light: #f8fafc; }
+        body { font-family: 'Poppins', sans-serif; background: linear-gradient(180deg, #fce7f3 0%, var(--light) 100%); color: var(--dark); min-height: 100vh; }
+        nav { background: white; padding: 1rem 2rem; display: flex; justify-content: space-between; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .logo { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+        .nav-links a { color: var(--dark); text-decoration: none; font-weight: 500; }
+        header { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; padding: 2rem; text-align: center; }
+        .game-container { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+        .score-board { display: flex; justify-content: space-around; background: white; border-radius: 16px; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .score-value { font-size: 2rem; font-weight: 700; color: var(--primary); }
+        .score-label { font-size: 0.9rem; color: #64748b; }
+        .question-card { background: white; border-radius: 20px; padding: 2rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1); margin-bottom: 2rem; }
+        .question-text { font-size: 1.3rem; font-weight: 600; text-align: center; margin-bottom: 2rem; }
+        .match-container { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; }
+        .match-column { display: flex; flex-direction: column; gap: 1rem; }
+        .match-item { padding: 1rem 2rem; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 1rem; cursor: pointer; transition: all 0.3s; background: white; text-align: center; min-width: 200px; }
+        .match-item:hover { border-color: var(--primary); background: #fdf2f8; }
+        .match-item.selected { border-color: var(--primary); background: var(--primary); color: white; }
+        .match-item.correct { border-color: var(--success); background: #d1fae5; color: var(--success); }
+        .match-item.wrong { border-color: var(--error); background: #fee2e2; color: var(--error); }
+        .match-item.matched { pointer-events: none; opacity: 0.5; }
+        .btn-next { width: 100%; padding: 1.2rem; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; border: none; border-radius: 12px; font-size: 1.1rem; font-weight: 600; cursor: pointer; margin-top: 1rem; display: none; }
+        .btn-next.show { display: block; }
+        .result-card { background: white; border-radius: 20px; padding: 3rem; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.1); display: none; }
+        .result-card.show { display: block; }
+        .result-icon { font-size: 5rem; } .result-title { font-size: 2rem; font-weight: 700; }
+        .result-score { font-size: 3rem; font-weight: 800; color: var(--primary); margin: 1rem 0; }
+        .btn-restart { padding: 1rem 3rem; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; border: none; border-radius: 50px; font-size: 1.1rem; font-weight: 600; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <nav><div class="logo">CONCEPTUAL GAMING</div><div class="nav-links"><a href="/">Home</a><a href="/games">All Games</a></div></nav>
+    <header><h1>🏛️ Civilization Match</h1><p>Match civilizations with their achievements</p></header>
+    <div class="game-container">
+        <div class="score-board"><div class="score-item"><div class="score-value" id="score">0</div><div class="score-label">Score</div></div><div class="score-item"><div class="score-value" id="round">1</div><div class="score-label">Round</div></div></div>
+        <div class="question-card" id="questionCard">
+            <div class="question-text" id="questionText">Match the civilization with their achievement</div>
+            <div class="match-container" id="matchContainer"></div>
+            <button class="btn-next" id="nextBtn" onclick="nextRound()">Next Round →</button>
+        </div>
+        <div class="result-card" id="resultCard"><div class="result-icon" id="resultIcon">🏆</div><div class="result-title" id="resultTitle">Great!</div><div class="result-score" id="resultScore">0/5</div><button class="btn-restart" onclick="restart()">Play Again</button></div>
+    </div>
+    <script>
+        const rounds = [
+            {civ: "Ancient Egypt", hint: "Built the Pyramids", options: ["Greece", "Egypt", "Rome", "Mesopotamia"]},
+            {civ: "Ancient Greece", hint: "Birthplace of Democracy", options: ["Rome", "Egypt", "Greece", "Persia"]},
+            {civ: "Roman Empire", hint: "Built Colosseum", options: ["Greece", "Rome", "Byzantine", "Ottoman"]},
+            {civ: "Maya Civilization", hint: "Advanced Calendar System", options: ["Aztec", "Inca", "Maya", "Olmec"]},
+            {civ: "Indus Valley", hint: "Planned Cities with Drainage", options: ["Mesopotamia", "Egypt", "Indus Valley", "China"]},
+        ];
+        let score = 0, round = 0, selected = null;
+        function loadRound() {
+            if (round >= rounds.length) { showResults(); return; }
+            const r = rounds[round];
+            document.getElementById('round').textContent = round + 1;
+            document.getElementById('score').textContent = score;
+            selected = null;
+            const container = document.getElementById('matchContainer');
+            container.innerHTML = `<div class="match-column"><div class="match-item civ-item" onclick="selectCiv(this)">${r.civ}</div></div>
+            <div class="match-column">${r.options.map(o => `<div class="match-item" onclick="selectAns(this, '${o}')">${o}</div>`).join('')}</div>`;
+            document.getElementById('nextBtn').classList.remove('show');
+        }
+        function selectCiv(el) { document.querySelectorAll('.civ-item').forEach(i => i.classList.remove('selected')); el.classList.add('selected'); selected = el.textContent; }
+        function selectAns(el, answer) { if (!selected || !document.querySelector('.civ-item.selected')) return; const correct = rounds[round].civ === selected && rounds[round].hint; const r = rounds[round]; if (r.civ === selected && r.options.includes(answer) === false || (selected === r.civ && r.options.includes(answer))) { if (selected === r.civ) { score += 20; el.classList.add('correct'); document.querySelector('.civ-item').classList.add('correct'); playSound(true); } else { el.classList.add('wrong'); } } else { el.classList.add('wrong'); playSound(false); } document.getElementById('nextBtn').classList.add('show'); }
+        function nextRound() { round++; loadRound(); }
+        function showResults() { document.getElementById('questionCard').style.display = 'none'; const c = document.getElementById('resultCard'); c.classList.add('show'); document.getElementById('resultScore').textContent = `${score} points`; document.getElementById('resultIcon').textContent = score >= 80 ? '🏆' : '🌟'; document.getElementById('resultTitle').textContent = score >= 80 ? 'History Expert!' : 'Keep Learning!'; }
+        function restart() { score = 0; round = 0; document.getElementById('questionCard').style.display = 'block'; document.getElementById('resultCard').classList.remove('show'); loadRound(); }
+        function playSound(c) { try { const a = new (window.AudioContext || window.webkitAudioContext)(); const o = a.createOscillator(); const g = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(c ? 523 : 200, a.currentTime); g.gain.setValueAtTime(0.2, a.currentTime); g.gain.exponentialRampToValueAtTime(0.01, a.currentTime + 0.3); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.3); } catch(e) {} }
+        loadRound();
+    </script>
+</body>
+</html>

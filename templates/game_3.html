@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timeline Challenge - Conceptual Gaming</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --primary: #8b5cf6; --primary-dark: #7c3aed; --success: #10b981; --error: #ef4444; --dark: #1e293b; --light: #f8fafc; }
+        body { font-family: 'Poppins', sans-serif; background: var(--light); color: var(--dark); min-height: 100vh; }
+        nav { background: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .logo { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+        .nav-links a { color: var(--dark); text-decoration: none; font-weight: 500; }
+        header { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; padding: 2rem; text-align: center; }
+        .game-container { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+        .score-board { display: flex; justify-content: space-around; background: white; border-radius: 16px; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .score-value { font-size: 2rem; font-weight: 700; color: var(--primary); }
+        .score-label { font-size: 0.9rem; color: #64748b; }
+        .question-card { background: white; border-radius: 20px; padding: 2rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1); margin-bottom: 2rem; }
+        .question-text { font-size: 1.3rem; font-weight: 600; margin-bottom: 2rem; text-align: center; }
+        .timeline { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; }
+        .timeline-item { padding: 1rem 2rem; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 1.1rem; cursor: pointer; transition: all 0.3s; background: white; }
+        .timeline-item:hover { border-color: var(--primary); background: #f3e8ff; }
+        .timeline-item.correct { border-color: var(--success); background: #d1fae5; color: var(--success); }
+        .timeline-item.wrong { border-color: var(--error); background: #fee2e2; color: var(--error); }
+        .timeline-item.disabled { pointer-events: none; }
+        .timeline-item.show-correct { border-color: var(--success); background: #d1fae5; color: var(--success); }
+        .btn-next { width: 100%; padding: 1.2rem; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; border: none; border-radius: 12px; font-size: 1.1rem; font-weight: 600; cursor: pointer; margin-top: 1rem; display: none; }
+        .btn-next.show { display: block; }
+        .result-card { background: white; border-radius: 20px; padding: 3rem; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.1); display: none; }
+        .result-card.show { display: block; }
+        .result-icon { font-size: 5rem; margin-bottom: 1rem; }
+        .result-title { font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .result-score { font-size: 3rem; font-weight: 800; color: var(--primary); margin-bottom: 1rem; }
+        .btn-restart { padding: 1rem 3rem; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; border: none; border-radius: 50px; font-size: 1.1rem; font-weight: 600; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="logo">CONCEPTUAL GAMING</div>
+        <div class="nav-links"><a href="/">Home</a><a href="/games">All Games</a></div>
+    </nav>
+    <header><h1>⏰ Timeline Challenge</h1><p>Arrange historical events in chronological order</p></header>
+    <div class="game-container">
+        <div class="score-board">
+            <div class="score-item"><div class="score-value" id="score">0</div><div class="score-label">Score</div></div>
+            <div class="score-item"><div class="score-value" id="round">1</div><div class="score-label">Round</div></div>
+        </div>
+        <div class="question-card" id="questionCard">
+            <div class="question-text" id="questionText">Arrange these events in chronological order (earliest to latest)</div>
+            <div class="timeline" id="timeline"></div>
+            <button class="btn-next" id="nextBtn" onclick="nextRound()">Next Round →</button>
+        </div>
+        <div class="result-card" id="resultCard">
+            <div class="result-icon" id="resultIcon">🏆</div>
+            <div class="result-title" id="resultTitle">Great Job!</div>
+            <div class="result-score" id="resultScore">0/5</div>
+            <button class="btn-restart" onclick="restart()">Play Again</button>
+        </div>
+    </div>
+    <script>
+        const rounds = [
+            {events: [{"text": "Construction of Great Pyramid of Giza", "year": -2560}, {"text": "Founding of Rome", "year": -753}, {"text": "Birth of Jesus Christ", "year": 1}, {"text": "Fall of Roman Empire", "year": 476}], correctOrder: [-2560, -753, 1, 476]},
+            {events: [{"text": "Battle of Plassey", "year": 1757}, {"text": "Indian Independence", "year": 1947}, {"text": "Mughal Empire Founded", "year": 1526}, {"text": "Quit India Movement", "year": 1942}], correctOrder: [1526, 1757, 1942, 1947]},
+            {events: [{"text": "World War I", "year": 1914}, {"text": "French Revolution", "year": 1789}, {"text": "Industrial Revolution", "year": 1760}, {"text": "American Independence", "year": 1776}], correctOrder: [1760, 1776, 1789, 1914]},
+            {events: [{"text": "Maurya Empire Founded", "year": -321}, {"text": "Gupta Empire", "year": 320}, {"text": "Mughal Empire", "year": 1526}, {"text": "British Raj Begins", "year": 1858}], correctOrder: [-321, 320, 1526, 1858]},
+            {events: [{"text": "Renaissance Begins", "year": 1400}, {"text": "World War II Ends", "year": 1945}, {"text": "Moon Landing", "year": 1969}, {"text": "French Revolution", "year": 1789}], correctOrder: [1400, 1789, 1945, 1969]},
+        ];
+        let score = 0, round = 0, userOrder = [], dragging = null;
+        function formatYear(y) { return y < 0 ? `${Math.abs(y)} BCE` : `${y} CE`; }
+        function loadRound() {
+            if (round >= rounds.length) { showResults(); return; }
+            const r = rounds[round];
+            userOrder = [...r.events].sort(() => Math.random() - 0.5);
+            document.getElementById('round').textContent = round + 1;
+            document.getElementById('score').textContent = score;
+            const timeline = document.getElementById('timeline');
+            timeline.innerHTML = '';
+            userOrder.forEach((e, i) => {
+                const item = document.createElement('div');
+                item.className = 'timeline-item';
+                item.innerHTML = `<strong>${formatYear(e.year)}</strong><br>${e.text}`;
+                item.draggable = true;
+                item.ondragstart = () => dragging = i;
+                item.ondragover = (ev) => ev.preventDefault();
+                item.ondrop = () => {
+                    const temp = userOrder[i];
+                    userOrder[i] = userOrder[dragging];
+                    userOrder[dragging] = temp;
+                    loadRound();
+                };
+                item.onclick = () => {
+                    userOrder.forEach((e2, j) => {
+                        if (j !== i) {
+                            const temp = userOrder[i];
+                            userOrder[i] = userOrder[j];
+                            userOrder[j] = temp;
+                            loadRound();
+                        }
+                    });
+                };
+                timeline.appendChild(item);
+            });
+            document.getElementById('nextBtn').classList.remove('show');
+        }
+        function checkOrder() {
+            const items = document.querySelectorAll('.timeline-item');
+            items.forEach(i => i.classList.add('disabled'));
+            let correct = true;
+            userOrder.forEach((e, i) => {
+                if (e.year !== rounds[round].correctOrder[i]) correct = false;
+            });
+            if (correct) {
+                items.forEach(i => i.classList.add('correct'));
+                score += 20;
+                playSound(true);
+            } else {
+                items.forEach((item, i) => {
+                    const expectedYear = rounds[round].correctOrder[i];
+                    const foundEvent = rounds[round].events.find(e => e.year === expectedYear);
+                    if (foundEvent && foundEvent.text === userOrder[i].text) {
+                        item.classList.add('show-correct');
+                    } else {
+                        item.classList.add('wrong');
+                    }
+                });
+                playSound(false);
+            }
+            document.getElementById('score').textContent = score;
+            document.getElementById('nextBtn').classList.add('show');
+        }
+        function nextRound() { round++; loadRound(); }
+        function showResults() {
+            document.getElementById('questionCard').style.display = 'none';
+            const card = document.getElementById('resultCard');
+            card.classList.add('show');
+            document.getElementById('resultScore').textContent = `${score} points`;
+            if (score >= 80) { document.getElementById('resultIcon').textContent = '🏆'; document.getElementById('resultTitle').textContent = 'Timeline Master!'; }
+            else if (score >= 40) { document.getElementById('resultIcon').textContent = '🌟'; document.getElementById('resultTitle').textContent = 'Well Done!'; }
+            else { document.getElementById('resultIcon').textContent = '📅'; document.getElementById('resultTitle').textContent = 'Keep Practicing!'; }
+        }
+        function restart() { score = 0; round = 0; document.getElementById('questionCard').style.display = 'block'; document.getElementById('resultCard').classList.remove('show'); loadRound(); }
+        function playSound(correct) { try { const c = new (window.AudioContext || window.webkitAudioContext)(); const o = c.createOscillator(); const g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(correct ? 523 : 200, c.currentTime); g.gain.setValueAtTime(0.2, c.currentTime); g.gain.exponentialRampToValueAtTime(0.01, c.currentTime + 0.3); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.3); } catch(e) {} }
+        loadRound();
+        setTimeout(checkOrder, 1000);
+    </script>
+</body>
+</html>

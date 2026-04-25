@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geography Quest - Conceptual Gaming</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --primary: #10b981; --primary-dark: #059669; --success: #6366f1; --error: #ef4444; --dark: #1e293b; --light: #f8fafc; --ocean: #0ea5e9; }
+        body { font-family: 'Poppins', sans-serif; background: linear-gradient(180deg, #e0f2fe 0%, var(--light) 100%); color: var(--dark); min-height: 100vh; }
+        nav { background: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .logo { font-size: 1.5rem; font-weight: 700; color: var(--ocean); } .logo span { color: var(--primary); }
+        .nav-links { display: flex; gap: 2rem; }
+        .nav-links a { color: var(--dark); text-decoration: none; font-weight: 500; }
+        header { background: linear-gradient(135deg, var(--ocean) 0%, var(--primary) 100%); color: white; padding: 2rem; text-align: center; }
+        .game-container { max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+        .score-board { display: flex; justify-content: space-around; background: white; border-radius: 16px; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .score-item { text-align: center; }
+        .score-value { font-size: 2rem; font-weight: 700; color: var(--ocean); }
+        .score-label { font-size: 0.9rem; color: #64748b; }
+        .question-card { background: white; border-radius: 20px; padding: 2rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1); margin-bottom: 2rem; }
+        .question-number { color: var(--ocean); font-weight: 600; margin-bottom: 0.5rem; }
+        .question-text { font-size: 1.4rem; font-weight: 600; margin-bottom: 2rem; line-height: 1.5; }
+        .options { display: flex; flex-direction: column; gap: 1rem; }
+        .option { padding: 1.2rem 1.5rem; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 1.1rem; cursor: pointer; transition: all 0.3s; background: white; }
+        .option:hover { border-color: var(--ocean); background: #e0f2fe; }
+        .option.correct { border-color: var(--success); background: #e0e7ff; color: var(--success); }
+        .option.wrong { border-color: var(--error); background: #fee2e2; color: var(--error); }
+        .option.disabled { pointer-events: none; }
+        .btn-next { width: 100%; padding: 1.2rem; background: linear-gradient(135deg, var(--ocean) 0%, var(--primary) 100%); color: white; border: none; border-radius: 12px; font-size: 1.1rem; font-weight: 600; cursor: pointer; margin-top: 1rem; display: none; }
+        .btn-next.show { display: block; }
+        .progress-bar { background: #e2e8f0; border-radius: 10px; height: 8px; margin-bottom: 2rem; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--ocean) 0%, var(--primary) 100%); transition: width 0.3s; }
+        .result-card { background: white; border-radius: 20px; padding: 3rem; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.1); display: none; }
+        .result-card.show { display: block; }
+        .result-icon { font-size: 5rem; margin-bottom: 1rem; }
+        .result-title { font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .result-score { font-size: 3rem; font-weight: 800; color: var(--ocean); margin-bottom: 1rem; }
+        .btn-restart { padding: 1rem 3rem; background: linear-gradient(135deg, var(--ocean) 0%, var(--primary) 100%); color: white; border: none; border-radius: 50px; font-size: 1.1rem; font-weight: 600; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="logo">CONCEPTUAL <span>GAMING</span></div>
+        <div class="nav-links"><a href="/">Home</a><a href="/games">All Games</a></div>
+    </nav>
+    <header><h1>🌍 Geography Quest</h1><p>Explore the world through questions</p></header>
+    <div class="game-container">
+        <div class="score-board">
+            <div class="score-item"><div class="score-value" id="score">0</div><div class="score-label">Score</div></div>
+            <div class="score-item"><div class="score-value" id="questionNum">1</div><div class="score-label">Question</div></div>
+            <div class="score-item"><div class="score-value" id="streak">0</div><div class="score-label">Streak</div></div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progress" style="width: 10%"></div></div>
+        <div class="question-card" id="questionCard">
+            <div class="question-number" id="questionNumber">Question 1</div>
+            <div class="question-text" id="questionText">Loading...</div>
+            <div class="options" id="options"></div>
+            <button class="btn-next" id="nextBtn" onclick="nextQuestion()">Next Question →</button>
+        </div>
+        <div class="result-card" id="resultCard">
+            <div class="result-icon" id="resultIcon">🏆</div>
+            <div class="result-title" id="resultTitle">Great Job!</div>
+            <div class="result-score" id="resultScore">0/15</div>
+            <button class="btn-restart" onclick="restartQuiz()">Play Again</button>
+        </div>
+    </div>
+    <script>
+        const geoQuestions = [
+            {"q": "What is the largest continent by area?", "o": ["Africa", "North America", "Asia", "Europe"], "a": 2},
+            {"q": "Which is the longest river in the world?", "o": ["Amazon", "Nile", "Yangtze", "Mississippi"], "a": 1},
+            {"q": "The capital of Australia is:", "o": ["Sydney", "Melbourne", "Canberra", "Perth"], "a": 2},
+            {"q": "Which mountain range is the longest?", "o": ["Andes", "Rocky Mountains", "Himalayas", "Alps"], "a": 0},
+            {"q": "The Great Barrier Reef is located in which country?", "o": ["Indonesia", "Philippines", "Australia", "Thailand"], "a": 2},
+            {"q": "Which is the smallest country in the world?", "o": ["Monaco", "San Marino", "Vatican City", "Liechtenstein"], "a": 2},
+            {"q": "The Amazon Rainforest is located primarily in which country?", "o": ["Peru", "Colombia", "Brazil", "Venezuela"], "a": 2},
+            {"q": "Which desert is the largest in the world?", "o": ["Gobi", "Sahara", "Arabian", "Kalahari"], "a": 1},
+            {"q": "Mount Everest is located in which mountain range?", "o": ["Andes", "Rockies", "Alps", "Himalayas"], "a": 3},
+            {"q": "Which ocean is the largest?", "o": ["Atlantic", "Indian", "Arctic", "Pacific"], "a": 3},
+            {"q": "The capital of Japan is:", "o": ["Osaka", "Kyoto", "Tokyo", "Yokohama"], "a": 2},
+            {"q": "Which African country has the largest population?", "o": ["Egypt", "South Africa", "Nigeria", "Ethiopia"], "a": 2},
+            {"q": "The K2 mountain is located in which range?", "o": ["Andes", "Himalayas", "Karakoram", "Alps"], "a": 2},
+            {"q": "Which country has the most time zones?", "o": ["Russia", "USA", "China", "France"], "a": 0},
+            {"q": "The Niagara Falls are located between which two countries?", "o": ["USA-Canada", "USA-Mexico", "France-UK", "Australia-NZ"], "a": 0},
+        ];
+        let score = 0, questionNum = 0, streak = 0, currentQuestion = null;
+        function loadQuestion() {
+            if (questionNum >= geoQuestions.length) { showResults(); return; }
+            currentQuestion = geoQuestions[questionNum];
+            document.getElementById('questionNumber').textContent = `Question ${questionNum + 1}`;
+            document.getElementById('questionText').textContent = currentQuestion.q;
+            document.getElementById('questionNum').textContent = questionNum + 1;
+            document.getElementById('progress').style.width = ((questionNum + 1) / geoQuestions.length * 100) + '%';
+            document.getElementById('score').textContent = score;
+            document.getElementById('streak').textContent = streak;
+            const optionsDiv = document.getElementById('options');
+            optionsDiv.innerHTML = '';
+            const optionLetters = ['A', 'B', 'C', 'D'];
+            currentQuestion.o.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'option';
+                btn.innerHTML = `<strong>${optionLetters[i]}.</strong> ${opt}`;
+                btn.onclick = () => checkAnswer(i);
+                optionsDiv.appendChild(btn);
+            });
+            document.getElementById('nextBtn').classList.remove('show');
+        }
+        function checkAnswer(selected) {
+            const options = document.querySelectorAll('.option');
+            options.forEach(o => o.classList.add('disabled'));
+            if (selected === currentQuestion.a) {
+                options[selected].classList.add('correct');
+                score += 10 + (streak * 2);
+                streak++;
+                playSound(true);
+            } else {
+                options[selected].classList.add('wrong');
+                options[currentQuestion.a].classList.add('correct');
+                streak = 0;
+                playSound(false);
+            }
+            document.getElementById('score').textContent = score;
+            document.getElementById('streak').textContent = streak;
+            document.getElementById('nextBtn').classList.add('show');
+        }
+        function nextQuestion() { questionNum++; loadQuestion(); }
+        function showResults() {
+            document.getElementById('questionCard').style.display = 'none';
+            const card = document.getElementById('resultCard');
+            card.classList.add('show');
+            const percent = (score / (geoQuestions.length * 10)) * 100;
+            document.getElementById('resultScore').textContent = `${score} points`;
+            if (percent >= 80) { document.getElementById('resultIcon').textContent = '🏆'; document.getElementById('resultTitle').textContent = 'Geography Master!'; }
+            else if (percent >= 60) { document.getElementById('resultIcon').textContent = '🌟'; document.getElementById('resultTitle').textContent = 'Well Done!'; }
+            else { document.getElementById('resultIcon').textContent = '🌍'; document.getElementById('resultTitle').textContent = 'Keep Exploring!'; }
+        }
+        function restartQuiz() { score = 0; questionNum = 0; streak = 0; document.getElementById('questionCard').style.display = 'block'; document.getElementById('resultCard').classList.remove('show'); loadQuestion(); }
+        function playSound(correct) { try { const c = new (window.AudioContext || window.webkitAudioContext)(); const o = c.createOscillator(); const g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(correct ? 523 : 200, c.currentTime); g.gain.setValueAtTime(0.2, c.currentTime); g.gain.exponentialRampToValueAtTime(0.01, c.currentTime + 0.3); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.3); } catch(e) {} }
+        loadQuestion();
+    </script>
+</body>
+</html>

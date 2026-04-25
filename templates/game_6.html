@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flag Quiz - Conceptual Gaming</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --primary: #14b8a6; --primary-dark: #0d9488; --success: #6366f1; --error: #ef4444; --dark: #1e293b; --light: #f8fafc; }
+        body { font-family: 'Poppins', sans-serif; background: linear-gradient(180deg, #ccfbf1 0%, var(--light) 100%); color: var(--dark); min-height: 100vh; }
+        nav { background: white; padding: 1rem 2rem; display: flex; justify-content: space-between; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .logo { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+        .nav-links a { color: var(--dark); text-decoration: none; font-weight: 500; }
+        header { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; padding: 2rem; text-align: center; }
+        .game-container { max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+        .score-board { display: flex; justify-content: space-around; background: white; border-radius: 16px; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .score-value { font-size: 2rem; font-weight: 700; color: var(--primary); }
+        .score-label { font-size: 0.9rem; color: #64748b; }
+        .question-card { background: white; border-radius: 20px; padding: 2rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1); margin-bottom: 2rem; text-align: center; }
+        .flag-display { font-size: 8rem; margin-bottom: 1rem; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.2)); }
+        .question-text { font-size: 1.4rem; font-weight: 600; margin-bottom: 2rem; }
+        .options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+        .option { padding: 1rem; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 1rem; cursor: pointer; transition: all 0.3s; background: white; font-weight: 500; }
+        .option:hover { border-color: var(--primary); background: #f0fdfa; }
+        .option.correct { border-color: var(--success); background: #e0e7ff; color: var(--success); }
+        .option.wrong { border-color: var(--error); background: #fee2e2; color: var(--error); }
+        .option.disabled { pointer-events: none; }
+        .btn-next { width: 100%; padding: 1.2rem; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; border: none; border-radius: 12px; font-size: 1.1rem; font-weight: 600; cursor: pointer; margin-top: 1rem; display: none; }
+        .btn-next.show { display: block; }
+        .result-card { background: white; border-radius: 20px; padding: 3rem; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.1); display: none; }
+        .result-card.show { display: block; }
+        .result-icon { font-size: 5rem; } .result-title { font-size: 2rem; font-weight: 700; }
+        .result-score { font-size: 3rem; font-weight: 800; color: var(--primary); margin: 1rem 0; }
+        .btn-restart { padding: 1rem 3rem; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; border: none; border-radius: 50px; font-size: 1.1rem; font-weight: 600; cursor: pointer; }
+        @media (max-width: 600px) { .options { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <nav><div class="logo">CONCEPTUAL GAMING</div><div class="nav-links"><a href="/">Home</a><a href="/games">All Games</a></div></nav>
+    <header><h1>🚩 Flag Quiz</h1><p>Identify countries by their flags</p></header>
+    <div class="game-container">
+        <div class="score-board"><div class="score-item"><div class="score-value" id="score">0</div><div class="score-label">Score</div></div><div class="score-item"><div class="score-value" id="questionNum">1</div><div class="score-label">Question</div></div></div>
+        <div class="question-card" id="questionCard">
+            <div class="flag-display" id="flag">🇮🇳</div>
+            <div class="question-text" id="questionText">Which country does this flag belong to?</div>
+            <div class="options" id="options"></div>
+            <button class="btn-next" id="nextBtn" onclick="nextQuestion()">Next Question →</button>
+        </div>
+        <div class="result-card" id="resultCard"><div class="result-icon" id="resultIcon">🏆</div><div class="result-title" id="resultTitle">Great Job!</div><div class="result-score" id="resultScore">0/15</div><button class="btn-restart" onclick="restartQuiz()">Play Again</button></div>
+    </div>
+    <script>
+        const flags = [
+            {flag: "🇮🇳", country: "India", wrong: ["Pakistan", "Nepal", "Bangladesh"]},
+            {flag: "🇯🇵", country: "Japan", wrong: ["South Korea", "China", "Taiwan"]},
+            {flag: "🇧🇷", country: "Brazil", wrong: ["Argentina", "Portugal", "Colombia"]},
+            {flag: "🇫🇷", country: "France", wrong: ["Italy", "Belgium", "Romania"]},
+            {flag: "🇩🇪", country: "Germany", wrong: ["Belgium", "Austria", "Switzerland"]},
+            {flag: "🇮🇹", country: "Italy", wrong: ["France", "Spain", "Greece"]},
+            {flag: "🇪🇸", country: "Spain", wrong: ["Portugal", "Mexico", "Argentina"]},
+            {flag: "🇬🇧", country: "United Kingdom", wrong: ["Australia", "New Zealand", "Fiji"]},
+            {flag: "🇨🇦", country: "Canada", wrong: ["Australia", "Switzerland", "Sweden"]},
+            {flag: "🇷🇺", country: "Russia", wrong: ["Netherlands", "France", "Serbia"]},
+            {flag: "🇨🇳", country: "China", wrong: ["Vietnam", "North Korea", "Mongolia"]},
+            {flag: "🇦🇺", country: "Australia", wrong: ["New Zealand", "UK", "Fiji"]},
+            {flag: "🇿🇦", country: "South Africa", wrong: ["Kenya", "Nigeria", "Egypt"]},
+            {flag: "🇲🇽", country: "Mexico", wrong: ["Spain", "Italy", "Argentina"]},
+            {flag: "🇰🇷", country: "South Korea", wrong: ["Japan", "China", "North Korea"]},
+        ];
+        let score = 0, questionNum = 0, currentQ = null;
+        function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
+        function loadQuestion() {
+            if (questionNum >= flags.length) { showResults(); return; }
+            currentQ = flags[questionNum];
+            document.getElementById('questionNum').textContent = questionNum + 1;
+            document.getElementById('flag').textContent = currentQ.flag;
+            document.getElementById('score').textContent = score;
+            const optionsDiv = document.getElementById('options');
+            optionsDiv.innerHTML = '';
+            const options = shuffle([currentQ.country, ...currentQ.wrong]);
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option';
+                btn.textContent = opt;
+                btn.onclick = () => checkAnswer(opt);
+                optionsDiv.appendChild(btn);
+            });
+            document.getElementById('nextBtn').classList.remove('show');
+        }
+        function checkAnswer(selected) {
+            const options = document.querySelectorAll('.option');
+            options.forEach(o => o.classList.add('disabled'));
+            if (selected === currentQ.country) { options.forEach(o => { if (o.textContent === selected) o.classList.add('correct'); }); score += 10; playSound(true); }
+            else { options.forEach(o => { if (o.textContent === selected) o.classList.add('wrong'); if (o.textContent === currentQ.country) o.classList.add('correct'); }); playSound(false); }
+            document.getElementById('score').textContent = score;
+            document.getElementById('nextBtn').classList.add('show');
+        }
+        function nextQuestion() { questionNum++; loadQuestion(); }
+        function showResults() { document.getElementById('questionCard').style.display = 'none'; const c = document.getElementById('resultCard'); c.classList.add('show'); document.getElementById('resultScore').textContent = `${score} points`; if (score >= 120) { document.getElementById('resultIcon').textContent = '🏆'; document.getElementById('resultTitle').textContent = 'Flag Expert!'; } else if (score >= 80) { document.getElementById('resultIcon').textContent = '🌟'; document.getElementById('resultTitle').textContent = 'Well Done!'; } else { document.getElementById('resultIcon').textContent = '🚩'; document.getElementById('resultTitle').textContent = 'Keep Learning!'; } }
+        function restartQuiz() { score = 0; questionNum = 0; document.getElementById('questionCard').style.display = 'block'; document.getElementById('resultCard').classList.remove('show'); loadQuestion(); }
+        function playSound(c) { try { const a = new (window.AudioContext || window.webkitAudioContext)(); const o = a.createOscillator(); const g = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(c ? 523 : 200, a.currentTime); g.gain.setValueAtTime(0.2, a.currentTime); g.gain.exponentialRampToValueAtTime(0.01, a.currentTime + 0.3); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.3); } catch(e) {} }
+        loadQuestion();
+    </script>
+</body>
+</html>
